@@ -1,6 +1,6 @@
 package com.lyu323.vpnhub;
 import android.app.*; import android.content.*; import android.graphics.*; import android.os.*;
-import android.text.*; import android.view.*; import android.widget.*; import org.json.*;
+import android.view.*; import android.widget.*; import org.json.*;
 import java.io.*; import java.util.*;
 public class MainActivity extends Activity {
     JSONArray cat = new JSONArray(); String group = "全部";
@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
             c.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
                 String pkg=o.optString("pkg"); Intent it=installed(pkg)?getPackageManager().getLaunchIntentForPackage(pkg):null;
                 if(it!=null){ try{ startActivity(it); }catch(Exception e){ toast("该应用没有启动界面（多为 LSPosed 模块，去管理器里启用）"); } }
-                else { ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                else { android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("repo",o.optString("repo")));
                     toast("已复制官方仓库地址：\n"+o.optString("repo")); }
                 updateStatus(); }});
