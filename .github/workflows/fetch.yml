@@ -1,0 +1,61 @@
+name: fetch-apks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "apk/**"
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official release APKs
+        run: |
+          set -e
+          mkdir -p apk
+          cat > /tmp/list.txt <<'LISTEOF'
+          https://github.com/celzero/rethink-app/releases/download/v0.5.8/rethink-70-arm64-v8a.apk|RethinkDNS-防火墙.apk|2eb2c79f3c3e87dcaf42f5c43d307fe3665c7e1c8a25c6f966212ee49fb53eeb
+          https://github.com/julian-klode/dns66/releases/download/v0.6.8/org.jak_linux.dns66_29.apk|DNS66.apk|-
+          https://github.com/IngoZenz/personaldnsfilter/releases/download/1.50.61.5/DNSFilter_1.50.61.5.apk|PersonalDNSFilter.apk|9e77a65e8ef72b189cffeb7983dea15ece654ef5afbf8ae8790c56cbbce9392d
+          https://github.com/blokadaorg/blokada/releases/download/android.v5.23.2.1/blokada5-android.v5.23.2.1.apk|Blokada5.apk|-
+          https://github.com/AdAway/AdAway/releases/download/v6.1.4/AdAway-6.1.4-20241027.apk|AdAway.apk|-
+          https://github.com/Mygod/VPNHotspot/releases/download/v3.0.8/mobile-arm64-v8a-release.apk|VPNHotspot.apk|c71b1c9170235fa6a271e1617ab343767ebafe638a1833c3ff20733ef5861668
+          https://github.com/guardianproject/orbot-android/releases/download/17.9.9-RC-2-tor-0.4.9.18.1/Orbot-17.9.9-RC-2-tor-0.4.9.18.1-fullperm-play-arm64-v8a-release.apk|Orbot.apk|4d372ff20184a1d447ca171e0afb9faf67f4a481a5c955a11e319edc4bdf04a4
+          https://github.com/i2p/i2p.android.base/releases/download/i2p-android-2.6.0/app-free-debug.apk|I2P-Android.apk|-
+          https://github.com/schwabe/ics-openvpn/releases/download/v0.7.69/ics-openvpn-0.7.69.apk|OpenVPN-for-Android.apk|883b90c4640c94ed3fc1fb6e078341d85276fb66cecb277cb8cd4c3ba4426efb
+          https://github.com/WhiteDNS/WhiteDNS-Android/releases/download/1.6.18/WhiteDNS-1.6.18-arm64-v8a.apk|WhiteDNS-Android.apk|a0816fb90712e2a251b6fc9a74b1f2ab1b618d7617a975240c2ea36fc5f1c523
+          https://github.com/concord-net/FlClash/releases/download/v0.9.6/FlClash-0.9.6-android-arm64.apk|FlClash.apk|016b7f7d947672f3771e5f753cc9da41f345422a82f40df326c806e0fa7401c1
+          https://github.com/2dust/v2rayNG/releases/download/2.3.15/v2rayNG_2.3.15_arm64-v8a.apk|v2rayNG.apk|ec53590f042ebb3998169506164ca72eeb84de938d6ed8e888d3b10031f548e3
+          https://github.com/MetaCubeX/ClashMetaForAndroid/releases/download/v2.11.38/cmfa-2.11.38-meta-arm64-v8a-release.apk|ClashMetaForAndroid.apk|8bb175599698c65590a16f58a0398e9ceef7c356a9cc6ba6b75edca007ea72ca
+          https://github.com/MatsuriDayo/NekoBoxForAndroid/releases/download/1.4.2/NekoBox-1.4.2-arm64-v8a.apk|NekoBox.apk|d01e76feeb05e4701f3ae382cb71c0a3ebb77039005e5893f8817e1051f8ac28
+          https://github.com/SagerNet/SagerNet/releases/download/0.8.1-rc03/SN-0.8.1-rc03-arm64-v8a.apk|SagerNet.apk|-
+          https://github.com/Leadaxe/LxBox/releases/download/v2.26.5/LxBox-v2.26.5-arm64-v8a.apk|LxBox.apk|c22e1bbbe40685fe74b7bdf9ad4f2ae1ed31c36f007f8b68e000b6905390442b
+          https://github.com/getsurfboard/surfboard/releases/download/mobile-2.37.0/mobile-arm64-v8a-release.apk|Surfboard.apk|be3e6de8c213bffa1e2e35fa4050dba24e14fb7df61aa3f18c246ac628070d4a
+          https://github.com/xchacha20-poly1305/husi/releases/download/v2.4.9/husi-2.4.9-arm64-v8a.apk|husi.apk|75a1d8d2917e1f5526e1b8d5dcce2e6f96082cb8bb37f8d17c07bf0490aa9d8c
+          https://github.com/KaringX/karing/releases/download/v1.2.28.3100/karing_1.2.28.3100_android_arm64-v8a.apk|Karing.apk|4ae94401b92aa7e49792236d039462d0447d5629d370516c44e3fa0b0408035a
+          https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Android-arm64.apk|Hiddify.apk|d769cc01418df7b3871f4930b57527c00b4bc58ea10522d674b30c35e37f8bd9
+          LISTEOF
+          : > apk/DOWNLOAD_REPORT.txt
+          while IFS='|' read -r url fn sha; do
+            [ -z "$url" ] && continue
+            echo "=== $fn ($url)"
+            if curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 900 -sS -o "apk/$fn" "$url"; then
+              if [ "$sha" != "-" ]; then
+                if echo "$sha  apk/$fn" | sha256sum -c -; then echo "OK $fn" >> apk/DOWNLOAD_REPORT.txt
+                else echo "SHA_MISMATCH $fn" >> apk/DOWNLOAD_REPORT.txt; rm -f "apk/$fn"; fi
+              else echo "OK_NOSHA $fn" >> apk/DOWNLOAD_REPORT.txt; fi
+            else echo "DOWNLOAD_FAIL $fn" >> apk/DOWNLOAD_REPORT.txt; fi
+          done < /tmp/list.txt
+          (cd apk && sha256sum *.apk > SHA256SUMS.txt)
+          cat apk/DOWNLOAD_REPORT.txt
+      - name: Commit and push
+        run: |
+          git config user.name lyu323
+          git config user.email lyu323@users.noreply.github.com
+          git add apk
+          git commit -m "mirror official VPN APKs" || true
+          git push
