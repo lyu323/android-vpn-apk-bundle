@@ -1,0 +1,48 @@
+name: build-nav
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'signing/**'
+      - '.github/workflows/build-nav.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 编译全中文导航台
+        run: |
+          exec > >(tee nav-build.txt) 2>&1
+          set -e
+          SDK=/usr/local/lib/android/sdk
+          BT=$(ls -d "$SDK"/build-tools/3* | sort -V | grep -v '3[7-9]' | tail -1)
+          PLAT=$(ls -d "$SDK"/platforms/android-3* | sort -V | grep -v beta | tail -1)
+          AJ="$PLAT/android.jar"
+          rm -rf build && mkdir -p build/classes build/dex build/stage
+          javac -encoding UTF-8 -source 8 -target 8 -cp "$AJ" -d build/classes $(find app/src/main/java -name '*.java')
+          "$BT/d8" --lib "$AJ" --min-api 26 --output build/dex $(find build/classes -name '*.class')
+          cp build/dex/classes.dex build/stage/classes.dex
+          mkdir -p build/stage/assets && cp app/src/main/assets/catalog.json build/stage/assets/
+          "$BT/aapt2" link -I "$AJ" --manifest app/src/main/AndroidManifest.xml \
+            --min-sdk-version 26 --target-sdk-version 34 -o build/base.apk
+          cp build/base.apk build/unsigned.apk
+          (cd build/stage && zip -q -r -0 ../unsigned.apk .)
+          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+          "$BT/apksigner" sign --ks signing/navhub.jks --ks-pass pass:navhub2026 \
+            --key-pass pass:navhub2026 --v1-signing-enabled true --v2-signing-enabled true \
+            --out VPN工具中文导航台.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose VPN工具中文导航台.apk | head -8
+          sha256sum VPN工具中文导航台.apk
+      - name: 回写
+        if: always()
+        run: |
+          git config user.name lyu323
+          git config user.email lyu323@users.noreply.github.com
+          git add -A || true
+          git commit -m "构建中文导航台 [skip ci]" || echo "无变更"
+          git push || true
